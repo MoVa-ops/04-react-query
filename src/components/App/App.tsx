@@ -1,30 +1,31 @@
 import styles from './App.module.css';
 import { useEffect, useState } from 'react';
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import SearchBar from '../SearchBar/SearchBar';
 import MovieGrid from '../MovieGrid/MovieGrid';
 import Loader from '../Loader/Loader';
 import ErrorMessage from '../ErrorMessage/ErrorMessage';
 import MovieModal from '../MovieModal/MovieModal';
-import { fetchMovies, MovieHttpResponse } from '../../services/movieService';
-import { Movie } from '../../types/movie';
+import { fetchMovies } from '../../services/movieService';
+import type { MovieHttpResponse } from '../../services/movieService';
+import type { Movie } from '../../types/movie';
 import toast, { Toaster } from 'react-hot-toast';
-import Pagination from "../Pagination/Pagination";
+import Pagination from '../Pagination/Pagination';
 
 export default function App() {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-    const [query, setQuery] = useState('');
-    const [page, setPage] = useState(1);
-    const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
-
-    const { data, isLoading, isError, isSuccess, isFetching, error } = useQuery<MovieHttpResponse>({
-        queryKey: ['movies', query, page],
-        queryFn: () => fetchMovies(query, page),
-        enabled: query !== '',
-        placeholderData: keepPreviousData,        
+  const { data, isLoading, isError, isSuccess, isFetching, error } =
+    useQuery<MovieHttpResponse>({
+      queryKey: ['movies', query, page],
+      queryFn: () => fetchMovies(query, page),
+      enabled: query !== '',
+      placeholderData: keepPreviousData,
     });
 
-    useEffect(() => {
+  useEffect(() => {
     if (isError && error instanceof Error) {
       toast.error(error.message);
     }
@@ -34,35 +35,39 @@ export default function App() {
     }
   }, [data, error, isError, isSuccess, isFetching, query]);
 
-    const handleSearch = (newQuery: string) => {
+  const handleSearch = (newQuery: string) => {
     setQuery(newQuery);
     setPage(1);
     setSelectedMovie(null);
-    };
+  };
 
-    const openModal = (movie: Movie) => setSelectedMovie(movie);
-    const closeModal = () => setSelectedMovie(null);
+  const openModal = (movie: Movie) => setSelectedMovie(movie);
+  const closeModal = () => setSelectedMovie(null);
 
-    const movies = data?.results ?? [];
-    const totalPages = data?.total_pages ?? 0;
+  const movies = data?.results ?? [];
+  const totalPages = data?.total_pages ?? 0;
 
-    return (
-        <div className={styles.app}>
-            <SearchBar onSubmit={ handleSearch } />
-        {totalPages > 1 && (
-          <Pagination
+  return (
+    <div className={styles.app}>
+      <SearchBar onSubmit={handleSearch} />
+
+      {totalPages > 1 && (
+        <Pagination
           pageCount={totalPages}
           currentPage={page}
           onPageChange={setPage}
-          />
-        )}
-            {isLoading && <Loader/>}
-            {isError && error && <ErrorMessage message={error.message}/>}
-            {movies.length > 0 && <MovieGrid movies={movies} onSelect={openModal}/>}
-            {selectedMovie && (
-                <MovieModal movie={selectedMovie} onClose={closeModal} />
-            )}
-            <Toaster position="top-center" />
-        </div>
-    );
-}   
+        />
+      )}
+
+      {isLoading && <Loader />}
+      {isError && error && <ErrorMessage message={error.message} />}
+      {movies.length > 0 && <MovieGrid movies={movies} onSelect={openModal} />}
+
+      {selectedMovie && (
+        <MovieModal movie={selectedMovie} onClose={closeModal} />
+      )}
+
+      <Toaster position="top-center" />
+    </div>
+  );
+}
